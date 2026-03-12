@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SELF.BOT</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+:root {
+  --cream: #f5f0e8;
+  --white: #fdfcfa;
+  --ink: #1a1a18;
+  --ink-light: #6b6b65;
+  --ink-faint: #c8c4bc;
+  --rule: #e2ddd5;
+  --serif: 'Cormorant Garamond', Georgia, serif;
+  --mono: 'DM Mono', monospace;
+}
+html, body { height: 100%; background: var(--cream); color: var(--ink); font-family: var(--serif); overscroll-behavior: none; }
+
+.shell { display: flex; height: 100dvh; position: relative; overflow: hidden; }
+
+/* SIDEBAR */
+.sidebar {
+position: absolute; top: 0; left: 0; bottom: 0; width: 260px;
+background: var(–white); border-right: 1px solid var(–rule);
+z-index: 50; transform: translateX(-100%);
+transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+display: flex; flex-direction: column;
+}
+.sidebar.open { transform: translateX(0); }
+.sidebar-head { padding: 28px 24px 20px; border-bottom: 1px solid var(–rule); }
+.sidebar-label { font-family: var(–mono); font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(–ink-light); }
+.sidebar-title { font-size: 26px; font-weight: 300; font-style: italic; margin-top: 6px; }
+.chat-list { flex: 1; overflow-y: auto; padding: 16px 0; }
+.chat-list::-webkit-scrollbar { display: none; }
+.chat-item { padding: 12px 24px; cursor: pointer; transition: background 0.15s; border-left: 2px solid transparent; }
+.chat-item:hover { background: var(–cream); }
+.chat-item.active { border-left-color: var(–ink); background: var(–cream); }
+.chat-item-title { font-size: 15px; font-weight: 300; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat-item-date { font-family: var(–mono); font-size: 10px; color: var(–ink-faint); margin-top: 2px; }
+.sidebar-foot { padding: 20px 24px; border-top: 1px solid var(–rule); }
+.new-chat-btn {
+width: 100%; padding: 11px; border: 1px solid var(–ink); border-radius: 2px;
+background: transparent; font-family: var(–mono); font-size: 11px;
+letter-spacing: 2px; text-transform: uppercase; color: var(–ink); cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.new-chat-btn:hover { background: var(–ink); color: var(–white); }
+
+/* SETTINGS */
+.settings-panel {
+position: absolute; top: 0; right: 0; bottom: 0; width: 280px;
+background: var(–white); border-left: 1px solid var(–rule);
+z-index: 50; transform: translateX(100%);
+transition: transform 0.35s cubic-bezier(0.4,0,0.2,1);
+display: flex; flex-direction: column;
+}
+.settings-panel.open { transform: translateX(0); }
+.settings-head { padding: 28px 24px 20px; border-bottom: 1px solid var(–rule); display: flex; align-items: flex-end; justify-content: space-between; }
+.settings-title { font-size: 26px; font-weight: 300; font-style: italic; }
+.close-btn { background: none; border: none; cursor: pointer; color: var(–ink-light); font-size: 20px; line-height: 1; padding: 4px; transition: color 0.15s; }
+.close-btn:hover { color: var(–ink); }
+.settings-body { flex: 1; overflow-y: auto; padding: 24px; }
+.settings-body::-webkit-scrollbar { display: none; }
+.setting-group { margin-bottom: 28px; }
+.setting-group-label { font-family: var(–mono); font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(–ink-light); margin-bottom: 14px; }
+.setting-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid var(–rule); }
+.setting-row:last-child { border-bottom: none; }
+.setting-name { font-size: 15px; font-weight: 300; }
+.toggle { width: 36px; height: 20px; background: var(–ink-faint); border-radius: 10px; position: relative; cursor: pointer; transition: background 0.2s; flex-shrink: 0; }
+.toggle.on { background: var(–ink); }
+.toggle::after { content: ‘’; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; background: var(–white); border-radius: 50%; transition: transform 0.2s; }
+.toggle.on::after { transform: translateX(16px); }
+.setting-input { background: var(–cream); border: 1px solid var(–rule); border-radius: 2px; font-family: var(–mono); font-size: 11px; color: var(–ink); padding: 7px 10px; width: 120px; outline: none; transition: border-color 0.15s; }
+.setting-input:focus { border-color: var(–ink); }
+.save-btn { width: 100%; margin-top: 4px; padding: 11px; border: 1px solid var(–ink); border-radius: 2px; background: transparent; font-family: var(–mono); font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(–ink); cursor: pointer; transition: background 0.15s, color 0.15s; }
+.save-btn:hover { background: var(–ink); color: var(–white); }
+
+/* OVERLAY */
+.overlay { display: none; position: absolute; inset: 0; background: rgba(26,26,24,0.18); z-index: 40; backdrop-filter: blur(1px); }
+.overlay.open { display: block; }
+
+/* MAIN */
+main { flex: 1; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; background: var(–white); }
+
+/* TOPBAR */
+.topbar { padding: 0 20px; height: 56px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(–rule); flex-shrink: 0; background: var(–white); position: relative; }
+.topbar-side { display: flex; align-items: center; gap: 4px; }
+.icon-btn { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border: none; background: none; cursor: pointer; border-radius: 2px; color: var(–ink); transition: background 0.15s; }
+.icon-btn:hover { background: var(–cream); }
+.icon-btn svg { display: block; }
+.topbar-wordmark { position: absolute; left: 50%; transform: translateX(-50%); font-size: 17px; font-weight: 300; font-style: italic; letter-spacing: 0.5px; pointer-events: none; white-space: nowrap; }
+
+/* MESSAGES */
+.messages { flex: 1; overflow-y: auto; padding: 32px 24px; display: flex; flex-direction: column; gap: 28px; scroll-behavior: smooth; }
+.messages::-webkit-scrollbar { width: 3px; }
+.messages::-webkit-scrollbar-thumb { background: var(–ink-faint); border-radius: 2px; }
+.msg { display: flex; flex-direction: column; gap: 4px; animation: msgIn 0.3s ease both; }
+@keyframes msgIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+.msg-meta { display: flex; align-items: baseline; gap: 8px; }
+.msg-role { font-family: var(–mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; }
+.msg.bot .msg-role { color: var(–ink-light); }
+.msg.user .msg-role { color: var(–ink); }
+.msg-time { font-family: var(–mono); font-size: 9px; color: var(–ink-faint); }
+.msg-bubble { font-size: 17px; font-weight: 300; line-height: 1.65; max-width: 580px; }
+.msg.bot .msg-bubble { color: var(–ink-light); }
+.msg.user { align-items: flex-end; align-self: flex-end; }
+.msg.user .msg-bubble { background: var(–cream); padding: 12px 16px; border-radius: 2px 2px 0 2px; border: 1px solid var(–rule); color: var(–ink); }
+
+/* EMPTY STATE */
+.empty-state { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 40px; color: var(–ink-faint); animation: fadeIn 0.6s ease; }
+@keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+.empty-glyph { font-size: 48px; font-style: italic; font-weight: 300; line-height: 1; }
+.empty-hint { font-family: var(–mono); font-size: 10px; letter-spacing: 2px; text-transform: uppercase; }
+
+/* INPUT BAR */
+.input-bar { padding: 16px 20px; border-top: 1px solid var(–rule); background: var(–white); flex-shrink: 0; }
+.input-inner { display: flex; align-items: flex-end; gap: 10px; background: var(–cream); border: 1px solid var(–rule); border-radius: 3px; padding: 10px 14px; transition: border-color 0.2s; }
+.input-inner:focus-within { border-color: var(–ink); }
+#chat-input { flex: 1; background: none; border: none; outline: none; font-family: var(–serif); font-size: 17px; font-weight: 300; color: var(–ink); resize: none; max-height: 120px; line-height: 1.5; }
+#chat-input::placeholder { color: var(–ink-faint); }
+.send-btn { background: none; border: none; cursor: pointer; color: var(–ink-faint); padding: 2px; transition: color 0.15s, transform 0.15s; flex-shrink: 0; }
+.send-btn:hover { color: var(–ink); transform: translateX(2px); }
+
+/* TYPING */
+.typing { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+.typing span { width: 5px; height: 5px; background: var(–ink-faint); border-radius: 50%; animation: typingDot 1.2s ease-in-out infinite; }
+.typing span:nth-child(2) { animation-delay: 0.2s; }
+.typing span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes typingDot { 0%,60%,100%{transform:scale(0.7);opacity:0.4;} 30%{transform:scale(1);opacity:1;} }
+</style>
+
+</head>
+<body>
+<div class="shell">
+
+  <div class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-label">Conversations</div>
+      <div class="sidebar-title">History</div>
+    </div>
+    <div class="chat-list" id="chat-list">
+      <div class="chat-item active">
+        <div class="chat-item-title">New conversation</div>
+        <div class="chat-item-date">Today</div>
+      </div>
+    </div>
+    <div class="sidebar-foot">
+      <button class="new-chat-btn" onclick="newChat()">+ New Chat</button>
+    </div>
+  </div>
+
+  <div class="settings-panel" id="settings-panel">
+    <div class="settings-head">
+      <div class="settings-title">Settings</div>
+      <button class="close-btn" onclick="closePanels()">✕</button>
+    </div>
+    <div class="settings-body">
+      <div class="setting-group">
+        <div class="setting-group-label">API</div>
+        <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px;">
+          <span class="setting-name">Gemini Key</span>
+          <input class="setting-input" type="password" id="settings-key" placeholder="Paste key…" style="width:100%;">
+        </div>
+        <div class="setting-row" style="padding-top:8px;">
+          <button class="save-btn" onclick="saveSettings()">Save</button>
+        </div>
+      </div>
+      <div class="setting-group">
+        <div class="setting-group-label">Model</div>
+        <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px;">
+          <input class="setting-input" type="text" id="settings-model" value="gemini-1.5-flash" style="width:100%;">
+        </div>
+      </div>
+      <div class="setting-group">
+        <div class="setting-group-label">Display</div>
+        <div class="setting-row">
+          <span class="setting-name">Timestamps</span>
+          <div class="toggle on" id="toggle-time" onclick="this.classList.toggle('on')"></div>
+        </div>
+        <div class="setting-row">
+          <span class="setting-name">Compact</span>
+          <div class="toggle" id="toggle-compact" onclick="this.classList.toggle('on')"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" onclick="closePanels()"></div>
+
+  <main>
+    <div class="topbar">
+      <div class="topbar-side">
+        <button class="icon-btn" onclick="toggleSidebar()">
+          <svg width="18" height="13" viewBox="0 0 18 13" fill="none">
+            <line x1="0" y1="1" x2="18" y2="1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="0" y1="6.5" x2="11" y2="6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+            <line x1="0" y1="12" x2="18" y2="12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+      <div class="topbar-wordmark">self.bot</div>
+      <div class="topbar-side">
+        <button class="icon-btn" onclick="toggleSettings()">
+          <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+            <circle cx="9" cy="9" r="2.2" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M9 1.5v2M9 14.5v2M1.5 9h2M14.5 9h2M3.6 3.6l1.4 1.4M13 13l1.4 1.4M3.6 14.4l1.4-1.4M13 5l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+```
+<div class="messages" id="messages">
+  <div class="empty-state" id="empty-state">
+    <div class="empty-glyph">∅</div>
+    <div class="empty-hint">Begin a conversation</div>
+  </div>
+</div>
+
+<div class="input-bar">
+  <div class="input-inner">
+    <textarea id="chat-input" rows="1" placeholder="Say something…"></textarea>
+    <button class="send-btn" onclick="sendMessage()">
+      <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+        <path d="M2 9h14M10 3l6 6-6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+  </div>
+</div>
+```
+
+  </main>
+</div>
+
+<script>
+let apiKey = '', model = 'gemini-1.5-flash', chatHistory = [], isTyping = false;
+
+try {
+  const k = localStorage.getItem('sb_key'), m = localStorage.getItem('sb_model');
+  if (k) { apiKey = k; document.getElementById('settings-key').value = '•'.repeat(16); }
+  if (m) { model = m; document.getElementById('settings-model').value = m; }
+} catch(e) {}
+
+const textarea = document.getElementById('chat-input');
+textarea.addEventListener('input', () => { textarea.style.height = 'auto'; textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px'; });
+textarea.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } });
+
+function toggleSidebar() {
+  const open = document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open', open);
+  document.getElementById('settings-panel').classList.remove('open');
+}
+function toggleSettings() {
+  const open = document.getElementById('settings-panel').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open', open);
+  document.getElementById('sidebar').classList.remove('open');
+}
+function closePanels() {
+  ['sidebar','settings-panel','overlay'].forEach(id => document.getElementById(id).classList.remove('open'));
+}
+
+function saveSettings() {
+  const v = document.getElementById('settings-key').value.trim();
+  if (v && !v.startsWith('•')) { apiKey = v; try { localStorage.setItem('sb_key', v); } catch(e) {} document.getElementById('settings-key').value = '•'.repeat(16); }
+  const m = document.getElementById('settings-model').value.trim();
+  if (m) { model = m; try { localStorage.setItem('sb_model', m); } catch(e) {} }
+  closePanels();
+}
+
+function now() { return new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }); }
+function escHtml(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>'); }
+
+function removeEmpty() { const e = document.getElementById('empty-state'); if (e) e.remove(); }
+
+function addMessage(role, text) {
+  removeEmpty();
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `<div class="msg-meta"><span class="msg-role">${role === 'user' ? 'You' : 'Bot'}</span><span class="msg-time">${now()}</span></div><div class="msg-bubble">${escHtml(text)}</div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+
+function showTyping() {
+  removeEmpty();
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg bot'; div.id = 'typing-indicator';
+  div.innerHTML = `<div class="msg-meta"><span class="msg-role">Bot</span></div><div class="typing"><span></span><span></span><span></span></div>`;
+  msgs.appendChild(div);
+  msgs.scrollTop = msgs.scrollHeight;
+}
+function removeTyping() { const el = document.getElementById('typing-indicator'); if (el) el.remove(); }
+
+async function sendMessage() {
+  if (isTyping) return;
+  const text = textarea.value.trim();
+  if (!text) return;
+  textarea.value = ''; textarea.style.height = 'auto';
+  addMessage('user', text);
+  chatHistory.push({ role: 'user', parts: [{ text }] });
+  if (!apiKey) { addMessage('bot', 'Add your Gemini API key in Settings ⚙ to begin.'); return; }
+  isTyping = true; showTyping();
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: chatHistory })
+    });
+    if (!res.ok) { const err = await res.json(); throw new Error(err.error?.message || `HTTP ${res.status}`); }
+    const data = await res.json();
+    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '…';
+    chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+    removeTyping(); addMessage('bot', reply);
+    const list = document.getElementById('chat-list');
+    const active = list.querySelector('.chat-item.active .chat-item-title');
+    if (active && active.textContent === 'New conversation') active.textContent = text.slice(0, 38);
+  } catch(e) { removeTyping(); addMessage('bot', 'Error: ' + e.message); }
+  finally { isTyping = false; }
+}
+
+function newChat() {
+  chatHistory = [];
+  const msgs = document.getElementById('messages');
+  msgs.innerHTML = `<div class="empty-state" id="empty-state"><div class="empty-glyph">∅</div><div class="empty-hint">Begin a conversation</div></div>`;
+  const list = document.getElementById('chat-list');
+  list.querySelectorAll('.chat-item').forEach(e => e.classList.remove('active'));
+  const div = document.createElement('div');
+  div.className = 'chat-item active';
+  div.innerHTML = `<div class="chat-item-title">New conversation</div><div class="chat-item-date">Today</div>`;
+  list.prepend(div);
+  closePanels();
+}
+</script>
+
+</body>
+</html>
