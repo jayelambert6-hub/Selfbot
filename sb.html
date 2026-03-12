@@ -161,8 +161,8 @@ main { flex: 1; display: flex; flex-direction: column; height: 100dvh; overflow:
       <div class="setting-group">
         <div class="setting-group-label">API</div>
         <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px;">
-          <span class="setting-name">Gemini Key</span>
-          <input class="setting-input" type="password" id="settings-key" placeholder="Paste key…" style="width:100%;">
+          <span class="setting-name">OpenRouter Key</span>
+          <input class="setting-input" type="password" id="settings-key" placeholder="sk-or-v1-…" style="width:100%;">
         </div>
         <div class="setting-row" style="padding-top:8px;">
           <button class="save-btn" onclick="saveSettings()">Save</button>
@@ -171,7 +171,7 @@ main { flex: 1; display: flex; flex-direction: column; height: 100dvh; overflow:
       <div class="setting-group">
         <div class="setting-group-label">Model</div>
         <div class="setting-row" style="flex-direction:column;align-items:stretch;gap:10px;">
-          <input class="setting-input" type="text" id="settings-model" value="gemini-1.5-flash" style="width:100%;">
+          <input class="setting-input" type="text" id="settings-model" value="openai/gpt-4o-mini" style="width:100%;">
         </div>
       </div>
       <div class="setting-group">
@@ -236,7 +236,7 @@ main { flex: 1; display: flex; flex-direction: column; height: 100dvh; overflow:
 </div>
 
 <script>
-let apiKey = '', model = 'gemini-1.5-flash', chatHistory = [], isTyping = false;
+let apiKey = '', model = 'openai/gpt-4o-mini', chatHistory = [], isTyping = false;
 
 try {
   const k = localStorage.getItem('sb_key'), m = localStorage.getItem('sb_model');
@@ -302,18 +302,19 @@ async function sendMessage() {
   if (!text) return;
   textarea.value = ''; textarea.style.height = 'auto';
   addMessage('user', text);
-  chatHistory.push({ role: 'user', parts: [{ text }] });
-  if (!apiKey) { addMessage('bot', 'Add your Gemini API key in Settings ⚙ to begin.'); return; }
+  chatHistory.push({ role: 'user', content: text });
+  if (!apiKey) { addMessage('bot', 'Add your OpenRouter API key in Settings ⚙ to begin.'); return; }
   isTyping = true; showTyping();
   try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ contents: chatHistory })
+    const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}`, 'HTTP-Referer': location.href, 'X-Title': 'self.bot' },
+      body: JSON.stringify({ model, messages: chatHistory })
     });
     if (!res.ok) { const err = await res.json(); throw new Error(err.error?.message || `HTTP ${res.status}`); }
     const data = await res.json();
-    const reply = data.candidates?.[0]?.content?.parts?.[0]?.text || '…';
-    chatHistory.push({ role: 'model', parts: [{ text: reply }] });
+    const reply = data.choices?.[0]?.message?.content || '…';
+    chatHistory.push({ role: 'assistant', content: reply });
     removeTyping(); addMessage('bot', reply);
     const list = document.getElementById('chat-list');
     const active = list.querySelector('.chat-item.active .chat-item-title');
